@@ -268,27 +268,48 @@ class Deck {
       {'id': id, 'name': name, 'cards': [for (final e in cards) e.toJson()]};
 }
 
+const poisonCounter = 'poison';
+
 class Player {
-  Player({required this.name, required this.life, this.poison = 0, List<int>? commanderDamage})
-      : commanderDamage = commanderDamage ?? List.filled(6, 0);
+  Player({required this.name, required this.life, Map<String, int>? counters, List<int>? commanderDamage})
+      : counters = counters ?? {},
+        commanderDamage = commanderDamage ?? List.filled(6, 0);
 
   String name;
-  int life, poison;
+  int life;
+
+  /// Só guarda os marcadores acima de zero.
+  final Map<String, int> counters;
 
   /// Dano de comandante recebido, pelo índice do oponente.
   final List<int> commanderDamage;
 
-  bool get defeated => life <= 0 || poison >= 10 || commanderDamage.any((d) => d >= 21);
+  int counter(String key) => counters[key] ?? 0;
+
+  void changeCounter(String key, int delta) {
+    final n = counter(key) + delta;
+    if (n <= 0) {
+      counters.remove(key);
+    } else {
+      counters[key] = n;
+    }
+  }
+
+  bool get defeated => life <= 0 || counter(poisonCounter) >= 10 || commanderDamage.any((d) => d >= 21);
 
   factory Player.fromJson(Map<String, dynamic> j) => Player(
         name: j['name'] as String,
         life: j['life'] as int,
-        poison: j['poison'] as int,
+        counters: {
+          // Versões anteriores guardavam só o veneno, à parte.
+          if ((j['poison'] as int? ?? 0) > 0) poisonCounter: j['poison'] as int,
+          ...Map<String, int>.from(j['counters'] as Map? ?? const {}),
+        },
         commanderDamage: List<int>.from(j['cmd'] as List),
       );
 
   Map<String, dynamic> toJson() =>
-      {'name': name, 'life': life, 'poison': poison, 'cmd': commanderDamage};
+      {'name': name, 'life': life, 'counters': counters, 'cmd': commanderDamage};
 }
 
 /// Ordem dos jogadores em sentido horário, com os painéis em fileiras de dois.

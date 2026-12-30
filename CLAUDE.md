@@ -22,6 +22,7 @@ Antes de concluir uma mudança, `flutter analyze` deve ficar sem avisos e os tes
 - `lib/scryfall.dart`: cliente da API do Scryfall.
 - `lib/widgets.dart`: componentes compartilhados (imagem, contador +/−, marcadores, diálogos).
 - `lib/screens/`: uma tela por arquivo; coleção, decks e mão inicial ficam em `library_screens.dart`.
+  `player_info.dart` e `dice_dialog.dart` são partes da tela de vida.
 - `test/app_test.dart`: regras do jogo, persistência e um percurso pelas telas em 360x720.
 
 ## Estado e dados salvos
@@ -40,6 +41,14 @@ Antes de concluir uma mudança, `flutter analyze` deve ficar sem avisos e os tes
 - Os marcadores valem para cada ficha do grupo. "Separar 1" cria outro grupo para marcar uma só.
 - Só `+1/+1` e `-1/-1` alteram poder/resistência; os outros marcadores são lembretes.
 - "Desvirar tudo" vale para a mesa inteira, também na tela cheia.
+
+## Tela de vida
+
+- Vida inicial padrão: 60. A última escolhida fica salva.
+- Cada painel gira para fora do aparelho (`_turns`); o popup de `player_info.dart` abre no mesmo giro.
+- No retângulo do painel, a grade mostra o dano de comandante na posição de cada jogador na mesa.
+- Dano de comandante também reduz a vida (`store.commanderDamage`).
+- Dados e sorteio são decididos antes; a animação só revela o resultado.
 
 ## Scryfall
 

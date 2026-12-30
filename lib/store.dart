@@ -10,8 +10,9 @@ class Store extends ChangeNotifier {
   static const _key = 'rp_arcana_v1';
 
   SharedPreferences? _prefs;
-  int startingLife = 40;
-  List<Player> players = _newPlayers(4, 40);
+  static const _defaultLife = 60;
+  int startingLife = _defaultLife;
+  List<Player> players = _newPlayers(4, _defaultLife);
   List<TokenStack> board = [];
   List<CardEntry> collection = [];
   List<Deck> decks = [];
@@ -32,6 +33,8 @@ class Store extends ChangeNotifier {
       final savedCollection = read('collection', CardEntry.fromJson);
       final savedDecks = read('decks', Deck.fromJson);
       startingLife = j['life'] as int;
+      // O padrão já foi 40: quem ainda estava nele passa ao novo, a partir da próxima partida.
+      if (j['v'] == null && startingLife == 40) startingLife = _defaultLife;
       players = savedPlayers;
       board = savedBoard;
       collection = savedCollection;
@@ -50,6 +53,7 @@ class Store extends ChangeNotifier {
     _prefs?.setString(
         _key,
         jsonEncode({
+          'v': 2,
           'life': startingLife,
           'players': [for (final p in players) p.toJson()],
           'board': [for (final t in board) t.toJson()],

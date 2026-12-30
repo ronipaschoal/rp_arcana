@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rp_arcana/main.dart';
@@ -56,6 +58,22 @@ void main() {
     expect(rolls.toSet(), {1, 2, 3, 4, 5, 6});
   });
 
+  test('dados da versão anterior: veneno preservado e vida padrão vira 60', () async {
+    final old = {'name': 'Ana', 'life': 33, 'poison': 4, 'cmd': [0, 7, 0, 0, 0, 0]};
+    SharedPreferences.setMockInitialValues({
+      'rp_arcana_v1': jsonEncode({'life': 40, 'players': [old, old], 'board': [], 'collection': [], 'decks': []}),
+    });
+    final s = Store();
+    await s.load();
+    expect([s.startingLife, s.players.length, s.players[0].life], [60, 2, 33]);
+    expect([s.players[0].counter(poisonCounter), s.players[0].commanderDamage[1]], [4, 7]);
+    // Depois de salvo na versão nova, escolher 40 é respeitado.
+    s.newGame(life: 40);
+    final again = Store();
+    await again.load();
+    expect(again.startingLife, 40);
+  });
+
   testWidgets('animação termina mostrando o resultado sorteado', (tester) async {
     for (final (sides, result, label) in [(20, 17, '17'), (4, 3, '3'), (2, 1, 'Cara'), (2, 2, 'Coroa')]) {
       for (final t in [0.0, 0.3, 0.7, 1.0]) {
@@ -95,7 +113,7 @@ void main() {
     expect(b.board.single.untapped, 3);
     expect(b.board.single.counters, {'Escudo': 1});
     expect(b.decks.single.size, 2);
-    expect([b.players[0].life, b.players[0].commanderDamage[1]], [35, 5]);
+    expect([b.players[0].life, b.players[0].commanderDamage[1]], [55, 5]);
   });
 
   testWidgets('telas cabem num celular e o ataque funciona', (tester) async {
@@ -108,6 +126,25 @@ void main() {
     for (var n = 2; n <= 6; n++) {
       store.newGame(count: n);
       await tester.pumpAndSettle();
+    }
+    // O popup abre virado para o jogador, em todas as quantidades.
+    for (var n = 2; n <= 6; n++) {
+      store.newGame(count: n);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < n; i++) {
+        final other = i == 0 ? 1 : 0;
+        await tester.tap(find.byKey(Key('info-$i')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Aumentar ${store.players[other].name}'));
+        await tester.ensureVisible(find.byTooltip('Aumentar Veneno'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Aumentar Veneno'));
+        await tester.pumpAndSettle();
+        final p = store.players[i];
+        expect([p.life, p.commanderDamage[other], p.counters], [store.startingLife - 1, 1, {poisonCounter: 1}]);
+        await tester.tap(find.byTooltip('Fechar'));
+        await tester.pumpAndSettle();
+      }
     }
     for (final (text, life) in [('75', 75), ('0', 75)]) {
       await tester.tap(find.byTooltip('Nova partida'));

@@ -7,15 +7,7 @@ import '../models.dart';
 import '../store.dart';
 import '../widgets.dart';
 import 'dice_dialog.dart';
-
-const _colors = [
-  Color(0xFF8C2F27),
-  Color(0xFF1F5C8B),
-  Color(0xFF2E6B3F),
-  Color(0xFF6A4390),
-  Color(0xFF8A6414),
-  Color(0xFF3F4A55),
-];
+import 'player_info.dart';
 
 class LifeScreen extends StatefulWidget {
   const LifeScreen({super.key});
@@ -114,6 +106,7 @@ class _LifeScreenState extends State<LifeScreen> with SingleTickerProviderStateM
                           quarterTurns: _turns(i, n),
                           child: _PlayerPanel(
                             i,
+                            turns: _turns(i, n),
                             dimmed: highlighted != null && highlighted != i,
                             starts: done && highlighted == i,
                           ),
@@ -225,8 +218,8 @@ class _NewGameDialogState extends State<_NewGameDialog> {
 }
 
 class _PlayerPanel extends StatelessWidget {
-  const _PlayerPanel(this.index, {this.dimmed = false, this.starts = false});
-  final int index;
+  const _PlayerPanel(this.index, {required this.turns, this.dimmed = false, this.starts = false});
+  final int index, turns;
   final bool dimmed, starts;
 
   @override
@@ -249,25 +242,24 @@ class _PlayerPanel extends StatelessWidget {
         ),
       ),
     );
-    final cmd = p.commanderDamage.fold(0, (a, b) => a > b ? a : b);
     return Opacity(
       opacity: dimmed ? 0.3 : 1,
       child: Card(
+        // O Card anima a borda; se ela seguisse o destaque, ficaria atrasada.
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          // O Card anima a borda; se ela seguisse o destaque, ficaria atrasada.
           side: starts ? const BorderSide(color: Colors.white, width: 4) : BorderSide.none,
         ),
         margin: const EdgeInsets.all(4),
         clipBehavior: Clip.antiAlias,
-        color: p.defeated ? Colors.grey.shade900 : _colors[index % _colors.length],
+        color: p.defeated ? Colors.grey.shade900 : playerColors[index % playerColors.length],
         child: Stack(
           children: [
             Positioned.fill(child: Row(children: [side(-1, Icons.remove), side(1, Icons.add)])),
             Positioned.fill(
               child: IgnorePointer(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 44),
+                  padding: const EdgeInsets.fromLTRB(40, 40, 40, 58),
                   child: FittedBox(
                     child: Text(
                       '${p.life}',
@@ -291,9 +283,9 @@ class _PlayerPanel extends StatelessWidget {
             ),
             Align(
               alignment: Alignment.bottomCenter,
-              child: TextButton(
-                onPressed: () => _details(context, p),
-                child: _PanelText('Veneno ${p.poison} · Cmd $cmd'),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: PlayerInfoBox(index, key: Key('info-$index'), turns: turns),
               ),
             ),
           ],
@@ -301,39 +293,6 @@ class _PlayerPanel extends StatelessWidget {
       ),
     );
   }
-
-  void _details(BuildContext context, Player p) => showDialog<void>(
-    context: context,
-    builder: (c) => ListenableBuilder(
-      listenable: store,
-      builder: (c, _) {
-        Widget row(String label, int value, void Function(int) change) => Row(
-          children: [
-            Expanded(child: Text(label)),
-            Stepper2(label: label, value: value, onChange: change),
-          ],
-        );
-        return AlertDialog(
-          title: Text(p.name),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                row('Veneno', p.poison, (d) => store.update(() => p.poison += d)),
-                const Divider(),
-                const Text('Dano de comandante recebido'),
-                for (var i = 0; i < store.players.length; i++)
-                  if (i != index)
-                    row(store.players[i].name, p.commanderDamage[i], (d) => store.commanderDamage(p, i, d)),
-              ],
-            ),
-          ),
-          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fechar'))],
-        );
-      },
-    ),
-  );
 }
 
 /// Texto de uma linha que encolhe para caber no painel.
