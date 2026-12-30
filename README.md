@@ -106,7 +106,7 @@ The app is developed with [Claude Code](https://claude.com/claude-code). The pro
 ### Running the project
 
 ```bash
-git clone https://github.com/Roni-Paschoal/rp_arcana.git
+git clone https://github.com/ronipaschoal/rp_arcana.git
 cd rp_arcana
 flutter pub get
 flutter run              # connected device
