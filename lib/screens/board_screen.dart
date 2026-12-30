@@ -147,7 +147,7 @@ class _StackTile extends StatelessWidget {
                     onPressed: stack.untapped == 0
                         ? null
                         : () => store.update(() => stack.attack(stack.untapped)),
-                    child: const Text('Atacar com todas'),
+                    child: const Text('Virar todas'),
                   ),
                 IconButton(
                   tooltip: 'Tela cheia',

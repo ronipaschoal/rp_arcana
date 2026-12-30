@@ -291,6 +291,20 @@ class Player {
       {'name': name, 'life': life, 'poison': poison, 'cmd': commanderDamage};
 }
 
+/// Ordem dos jogadores em sentido horário, com os painéis em fileiras de dois.
+List<int> clockwise(int players) => [
+      0,
+      for (var i = 1; i < players; i += 2) i,
+      for (var i = players - 1; i > 0; i--)
+        if (i.isEven) i,
+    ];
+
+/// Rola [count] dados de [sides] lados.
+List<int> rollDice(int count, int sides, [Random? random]) {
+  final r = random ?? Random();
+  return [for (var i = 0; i < count; i++) r.nextInt(sides) + 1];
+}
+
 /// Lê uma lista de deck ("4 Lightning Bolt", "1x Sol Ring (CMR) 472").
 Map<String, int> parseDeckList(String text) {
   final out = <String, int>{};

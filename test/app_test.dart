@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rp_arcana/main.dart';
 import 'package:rp_arcana/models.dart';
 import 'package:rp_arcana/scryfall.dart';
+import 'package:rp_arcana/screens/dice_dialog.dart';
 import 'package:rp_arcana/store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,6 +43,27 @@ void main() {
   test('lê lista de deck', () {
     expect(parseDeckList('Deck\n4 Lightning Bolt\r\n1x Sol Ring (CMR) 472\n\nSideboard\nXenagos'),
         {'Lightning Bolt': 4, 'Sol Ring': 1, 'Xenagos': 1});
+  });
+
+  test('sorteio percorre os painéis em sentido horário', () {
+    expect([for (var n = 2; n <= 6; n++) clockwise(n)],
+        [[0, 1], [0, 1, 2], [0, 1, 3, 2], [0, 1, 3, 4, 2], [0, 1, 3, 5, 4, 2]]);
+  });
+
+  test('dados ficam entre 1 e o número de lados', () {
+    final rolls = rollDice(2000, 6);
+    expect(rolls.length, 2000);
+    expect(rolls.toSet(), {1, 2, 3, 4, 5, 6});
+  });
+
+  testWidgets('animação termina mostrando o resultado sorteado', (tester) async {
+    for (final (sides, result, label) in [(20, 17, '17'), (4, 3, '3'), (2, 1, 'Cara'), (2, 2, 'Coroa')]) {
+      for (final t in [0.0, 0.3, 0.7, 1.0]) {
+        await tester.pumpWidget(MaterialApp(
+            home: Center(child: DieView(sides: sides, result: result, t: t, seed: 1, size: 100))));
+      }
+      expect(find.text(label), findsOneWidget);
+    }
   });
 
   test('traduz nomes de ficha', () {
@@ -87,9 +109,49 @@ void main() {
       store.newGame(count: n);
       await tester.pumpAndSettle();
     }
+    for (final (text, life) in [('75', 75), ('0', 75)]) {
+      await tester.tap(find.byTooltip('Nova partida'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Outro valor'), text);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Começar'));
+      await tester.pumpAndSettle();
+      expect(store.players.first.life, life);
+    }
+    // Com 0 a partida não começa; escolher um valor pronto resolve.
+    await tester.tap(find.widgetWithText(ChoiceChip, '60'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Começar'));
+    await tester.pumpAndSettle();
+    expect([store.startingLife, store.players.last.life], [60, 60]);
+    await tester.tap(find.byTooltip('Rolar dados'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Diminuir Quantidade'));
+    for (var i = 0; i < 12; i++) {
+      await tester.tap(find.byTooltip('Aumentar Quantidade'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('D100'));
+    await tester.pumpAndSettle();
+    final dice = tester.widgetList<DieView>(find.byType(DieView));
+    expect(dice.length, 10);
+    expect(find.text('Total: ${dice.fold(0, (s, d) => s + d.result)}'), findsOneWidget);
+    await tester.tap(find.text('Moeda'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Caras: '), findsOneWidget);
+    await tester.tap(find.text('Fechar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Sortear quem começa'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('começa!'), findsOneWidget);
+    // O primeiro toque só encerra o sorteio, sem mudar a vida.
+    await tester.tapAt(const Offset(40, 250));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('começa!'), findsNothing);
+    expect(store.players.every((p) => p.life == store.startingLife), isTrue);
     await tester.tap(find.text('Mesa'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Atacar com todas'));
+    await tester.tap(find.text('Virar todas'));
     await tester.pumpAndSettle();
     expect(find.text('Viradas: 3 · Poder total: 3'), findsOneWidget);
     await tester.tap(find.byTooltip('Tela cheia'));
