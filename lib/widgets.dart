@@ -221,9 +221,9 @@ class RemoveTokenButton extends StatelessWidget {
         builder: (c) => SimpleDialog(title: const Text('Remover qual ficha?'), children: [
           SimpleDialogOption(
               onPressed: () => Navigator.pop(c, true),
-              child: Text(stack.card.hasPower ? 'Uma atacando' : 'Uma virada')),
+              child: const Text('Uma virada')),
           SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, false), child: const Text('Uma de pé')),
+              onPressed: () => Navigator.pop(c, false), child: const Text('Uma desvirada')),
         ]),
       );
     }

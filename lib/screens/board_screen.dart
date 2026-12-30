@@ -14,7 +14,7 @@ class BoardScreen extends StatelessWidget {
     listenable: store,
     builder: (context, _) {
       final board = store.board;
-      final attackers = board.fold(0, (s, t) => s + (t.card.hasPower ? t.attacking : 0));
+      final tapped = board.fold(0, (s, t) => s + t.attacking);
       final damage = board.fold(0, (s, t) => s + t.attackPower);
       return Scaffold(
         appBar: AppBar(
@@ -60,7 +60,7 @@ class BoardScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Atacando: $attackers · Poder total: $damage',
+                          'Viradas: $tapped · Poder total: $damage',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
@@ -124,13 +124,8 @@ class _StackTile extends StatelessWidget {
                             ),
                         ],
                       ),
-                      state('De pé', stack.untapped, (d) => stack.untapped += d),
-                      state(
-                        stack.card.hasPower ? 'Atacando' : 'Viradas',
-                        stack.attacking,
-                        stack.changeAttacking,
-                        canAdd: stack.untapped > 0,
-                      ),
+                      state('Desvirada', stack.untapped, (d) => stack.untapped += d),
+                      state('Virada', stack.attacking, stack.changeAttacking, canAdd: stack.untapped > 0),
                     ],
                   ),
                 ),

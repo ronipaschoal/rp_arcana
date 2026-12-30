@@ -91,16 +91,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Atacar com todas'));
     await tester.pumpAndSettle();
-    expect(find.text('Atacando: 3 · Poder total: 3'), findsOneWidget);
+    expect(find.text('Viradas: 3 · Poder total: 3'), findsOneWidget);
     await tester.tap(find.byTooltip('Tela cheia'));
     await tester.pumpAndSettle();
-    // Sem ninguém de pé, o + de Atacando não faz nada.
-    await tester.tap(find.byTooltip('Aumentar Atacando'));
+    // Sem ninguém de pé, o + de Virada não faz nada.
+    await tester.tap(find.byTooltip('Aumentar Virada'));
     await tester.pumpAndSettle();
     expect([store.board.single.untapped, store.board.single.attacking], [0, 3]);
-    await tester.tap(find.byTooltip('Aumentar De pé'));
+    await tester.tap(find.byTooltip('Aumentar Desvirada'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Aumentar Atacando'));
+    await tester.tap(find.byTooltip('Aumentar Virada'));
     await tester.pumpAndSettle();
     expect([store.board.single.untapped, store.board.single.attacking], [0, 4]);
     // Só há atacantes: remove direto.
@@ -108,9 +108,9 @@ void main() {
     await tester.pumpAndSettle();
     expect([store.board.single.untapped, store.board.single.attacking], [0, 3]);
     // Há dos dois tipos: pergunta qual.
-    await tester.tap(find.byTooltip('Diminuir Atacando'));
+    await tester.tap(find.byTooltip('Diminuir Virada'));
     await tester.pumpAndSettle();
-    for (final (option, left) in [('Uma de pé', [0, 2]), (null, [0, 1])]) {
+    for (final (option, left) in [('Uma desvirada', [0, 2]), (null, [0, 1])]) {
       await tester.tap(find.text('Remover'));
       await tester.pumpAndSettle();
       if (option != null) await tester.tap(find.text(option));

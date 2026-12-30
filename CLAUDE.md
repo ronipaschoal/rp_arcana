@@ -33,9 +33,9 @@ Antes de concluir uma mudança, `flutter analyze` deve ficar sem avisos e os tes
 
 ## Regras das fichas (`TokenStack`)
 
-- Atacando e virada são o mesmo estado (`attacking`). Em fichas sem poder/resistência, a interface mostra
-  "Viradas".
-- Mudar Atacando só move fichas de/para De pé; o total não muda. O total muda pelo +/− de De pé, por
+- Atacando e virada são o mesmo estado: `attacking` no código, "Virada" na interface. `untapped` aparece como
+  "Desvirada".
+- Mudar Virada só move fichas de/para Desvirada; o total não muda. O total muda pelo +/− de Desvirada, por
   "Remover" e ao adicionar fichas pela busca.
 - Os marcadores valem para cada ficha do grupo. "Separar 1" cria outro grupo para marcar uma só.
 - Só `+1/+1` e `-1/-1` alteram poder/resistência; os outros marcadores são lembretes.

@@ -99,7 +99,7 @@ class _TokenFullScreenState extends State<TokenFullScreen> {
                         fit: BoxFit.scaleDown,
                         child: Row(
                           children: [
-                            state('De pé', stack.untapped, (d) => stack.untapped += d),
+                            state('Desvirada', stack.untapped, (d) => stack.untapped += d),
                             if (stack.card.hasPower)
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -109,7 +109,7 @@ class _TokenFullScreenState extends State<TokenFullScreen> {
                                 ),
                               ),
                             state(
-                              stack.card.hasPower ? 'Atacando' : 'Viradas',
+                              'Virada',
                               stack.attacking,
                               stack.changeAttacking,
                               canAdd: stack.untapped > 0,
