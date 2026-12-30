@@ -6,6 +6,7 @@ import 'package:rp_arcana/main.dart';
 import 'package:rp_arcana/models.dart';
 import 'package:rp_arcana/scryfall.dart';
 import 'package:rp_arcana/screens/dice_dialog.dart';
+import 'package:rp_arcana/screens/player_info.dart';
 import 'package:rp_arcana/store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,6 +57,27 @@ void main() {
     final rolls = rollDice(2000, 6);
     expect(rolls.length, 2000);
     expect(rolls.toSet(), {1, 2, 3, 4, 5, 6});
+  });
+
+  test('cada um dos dois comandantes conta 21 separado', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = Store();
+    await s.load();
+    s.setPartners(1, true);
+    final p = s.players[0];
+    s.commanderDamage(p, 1, 20);
+    s.commanderDamage(p, 1, 20, second: true);
+    expect([p.life, p.defeated], [20, false]);
+    s.setPartners(1, false);
+    expect(s.players[1].partners, isTrue, reason: 'há dano do segundo comandante');
+    s.commanderDamage(p, 1, 1, second: true);
+    expect(p.defeated, isTrue);
+    s.update(() => s.monarch = 2);
+    final again = Store();
+    await again.load();
+    expect([again.monarch, again.players[0].partnerDamage[1], again.players[1].partners], [2, 21, true]);
+    again.newGame();
+    expect([again.monarch, again.players[0].partnerDamage[1], again.players[1].partners], [null, 0, true]);
   });
 
   test('dados da versão anterior: veneno preservado e vida padrão vira 60', () async {
@@ -146,6 +168,28 @@ void main() {
         await tester.pumpAndSettle();
       }
     }
+    // Monarca passa de um jogador para outro: só há uma coroa na mesa.
+    Future<void> inPopup(int player, Finder target) async {
+      await tester.tap(find.byKey(Key('info-$player')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Fechar'));
+      await tester.pumpAndSettle();
+    }
+
+    for (final i in [0, 3]) {
+      await inPopup(i, find.byKey(const Key('monarca')));
+      expect(store.monarch, i);
+      expect(find.byType(CrownIcon), findsOneWidget);
+    }
+    for (var i = 0; i < 6; i++) {
+      await inPopup(i, find.byKey(const Key('parceiros')));
+    }
+    await inPopup(0, find.byTooltip('Aumentar ${store.players[1].name} (2º)'));
+    expect(store.players[0].partnerDamage[1], 1);
     for (final (text, life) in [('75', 75), ('0', 75)]) {
       await tester.tap(find.byTooltip('Nova partida'));
       await tester.pumpAndSettle();

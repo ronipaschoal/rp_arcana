@@ -48,6 +48,8 @@ Antes de concluir uma mudança, `flutter analyze` deve ficar sem avisos e os tes
 - Cada painel gira para fora do aparelho (`_turns`); o popup de `player_info.dart` abre no mesmo giro.
 - No retângulo do painel, a grade mostra o dano de comandante na posição de cada jogador na mesa.
 - Dano de comandante também reduz a vida (`store.commanderDamage`).
+- Dois comandantes (`partners`): o dano do segundo fica em `partnerDamage`, e cada um conta 21 separado.
+- O monarca é um só (`store.monarch`) e sai ao começar uma nova partida.
 - Dados e sorteio são decididos antes; a animação só revela o resultado.
 
 ## Scryfall

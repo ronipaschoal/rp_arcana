@@ -278,6 +278,7 @@ class _PlayerPanel extends StatelessWidget {
                 },
                 child: _PanelText(
                   starts ? '${p.name} começa!' : (p.defeated ? '${p.name} (derrotado)' : p.name),
+                  crown: store.monarch == index,
                 ),
               ),
             ),
@@ -297,12 +298,19 @@ class _PlayerPanel extends StatelessWidget {
 
 /// Texto de uma linha que encolhe para caber no painel.
 class _PanelText extends StatelessWidget {
-  const _PanelText(this.text);
+  const _PanelText(this.text, {this.crown = false});
   final String text;
+  final bool crown;
 
   @override
   Widget build(BuildContext context) => FittedBox(
     fit: BoxFit.scaleDown,
-    child: Text(text, maxLines: 1, style: const TextStyle(color: Colors.white)),
+    child: Row(
+      spacing: 6,
+      children: [
+        if (crown) const CrownIcon(),
+        Text(text, maxLines: 1, style: const TextStyle(color: Colors.white)),
+      ],
+    ),
   );
 }

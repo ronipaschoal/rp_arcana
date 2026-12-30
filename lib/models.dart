@@ -269,20 +269,35 @@ class Deck {
 }
 
 const poisonCounter = 'poison';
+const castsCounter = 'casts';
+const secondCastsCounter = 'casts2';
 
 class Player {
-  Player({required this.name, required this.life, Map<String, int>? counters, List<int>? commanderDamage})
-      : counters = counters ?? {},
-        commanderDamage = commanderDamage ?? List.filled(6, 0);
+  Player({
+    required this.name,
+    required this.life,
+    this.partners = false,
+    Map<String, int>? counters,
+    List<int>? commanderDamage,
+    List<int>? partnerDamage,
+  })  : counters = counters ?? {},
+        commanderDamage = commanderDamage ?? List.filled(6, 0),
+        partnerDamage = partnerDamage ?? List.filled(6, 0);
 
   String name;
   int life;
+
+  /// Joga com dois comandantes.
+  bool partners;
 
   /// Só guarda os marcadores acima de zero.
   final Map<String, int> counters;
 
   /// Dano de comandante recebido, pelo índice do oponente.
   final List<int> commanderDamage;
+
+  /// O mesmo, para o segundo comandante do oponente. Cada um conta 21 separado.
+  final List<int> partnerDamage;
 
   int counter(String key) => counters[key] ?? 0;
 
@@ -295,7 +310,10 @@ class Player {
     }
   }
 
-  bool get defeated => life <= 0 || counter(poisonCounter) >= 10 || commanderDamage.any((d) => d >= 21);
+  bool get defeated =>
+      life <= 0 ||
+      counter(poisonCounter) >= 10 ||
+      [...commanderDamage, ...partnerDamage].any((d) => d >= 21);
 
   factory Player.fromJson(Map<String, dynamic> j) => Player(
         name: j['name'] as String,
@@ -306,10 +324,19 @@ class Player {
           ...Map<String, int>.from(j['counters'] as Map? ?? const {}),
         },
         commanderDamage: List<int>.from(j['cmd'] as List),
+        partnerDamage: j['cmd2'] == null ? null : List<int>.from(j['cmd2'] as List),
+        partners: j['partners'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() =>
-      {'name': name, 'life': life, 'counters': counters, 'cmd': commanderDamage};
+      {
+        'name': name,
+        'life': life,
+        'counters': counters,
+        'cmd': commanderDamage,
+        'cmd2': partnerDamage,
+        'partners': partners,
+      };
 }
 
 /// Ordem dos jogadores em sentido horário, com os painéis em fileiras de dois.

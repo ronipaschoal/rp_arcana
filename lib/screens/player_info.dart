@@ -15,12 +15,41 @@ const playerColors = [
 
 const _counters = [
   (poisonCounter, 'Veneno', Icons.science),
-  ('casts', 'Conjurações', Icons.castle),
+  (castsCounter, 'Conjurações', Icons.castle),
+  (secondCastsCounter, 'Conjurações do 2º', Icons.castle_outlined),
   ('energy', 'Energia', Icons.bolt),
   ('experience', 'Experiência', Icons.star),
   ('treasure', 'Tesouros', Icons.diamond),
   ('storm', 'Tempestade', Icons.thunderstorm),
 ];
+
+/// Coroa do monarca (o Material não tem esse ícone).
+class CrownIcon extends StatelessWidget {
+  const CrownIcon({super.key, this.size = 18});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Monarca',
+    child: CustomPaint(size: Size.square(size), painter: const _CrownPainter()),
+  );
+}
+
+class _CrownPainter extends CustomPainter {
+  const _CrownPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const points = [(.08, .3), (.3, .55), (.5, .15), (.7, .55), (.92, .3), (.82, .85), (.18, .85)];
+    canvas.drawPath(
+      Path()..addPolygon([for (final (x, y) in points) Offset(x * size.width, y * size.height)], true),
+      Paint()..color = const Color(0xFFFFD54F),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CrownPainter old) => false;
+}
 
 /// Retângulo do painel: dano de comandante por lugar na mesa e marcadores em uso.
 class PlayerInfoBox extends StatelessWidget {
@@ -74,26 +103,38 @@ class PlayerInfoBox extends StatelessWidget {
   Widget _seats(Player p) {
     final n = store.players.length;
     final perRow = n == 2 ? 1 : 2;
-    Widget cell(int i) {
-      final damage = p.commanderDamage[i];
-      return RotatedBox(
-        quarterTurns: turns,
-        child: Container(
-          width: 24,
-          height: 18,
-          margin: const EdgeInsets.all(1),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: i == index ? Colors.white38 : (damage >= 21 ? Colors.redAccent : Colors.white),
-            borderRadius: BorderRadius.circular(3),
-          ),
-          child: Text(
-            i == index ? 'eu' : '$damage',
-            style: const TextStyle(fontSize: 12, height: 1, color: Colors.black, fontWeight: FontWeight.w600),
-          ),
+    Widget box(String text, Color color, double width) => Container(
+      width: width,
+      height: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 12, height: 1, color: Colors.black, fontWeight: FontWeight.w600),
         ),
-      );
-    }
+      ),
+    );
+    Widget damage(int value, double width) =>
+        box('$value', value >= 21 ? Colors.redAccent : Colors.white, width);
+    // Oponente com dois comandantes: a célula se divide em duas.
+    Widget cell(int i) => RotatedBox(
+      quarterTurns: turns,
+      child: Padding(
+        padding: const EdgeInsets.all(1),
+        child: i == index
+            ? box('eu', Colors.white38, 25)
+            : store.players[i].partners
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 1,
+                children: [damage(p.commanderDamage[i], 12), damage(p.partnerDamage[i], 12)],
+              )
+            : damage(p.commanderDamage[i], 25),
+      ),
+    );
 
     return RotatedBox(
       quarterTurns: (4 - turns) % 4,
@@ -127,6 +168,19 @@ class _PlayerInfoDialog extends StatelessWidget {
         Stepper2(label: name, value: value, onChange: change),
       ],
     );
+    String commanderLabel(int i, bool second) {
+      final other = store.players[i];
+      return other.partners ? '${other.name} (${second ? '2º' : '1º'})' : other.name;
+    }
+
+    Widget toggle(Key key, Widget icon, String label, bool value, ValueChanged<bool>? change) => Row(
+      children: [
+        icon,
+        const SizedBox(width: 8),
+        Expanded(child: Text(label)),
+        Switch(key: key, value: value, onChanged: change),
+      ],
+    );
     return Dialog(
       insetPadding: const EdgeInsets.all(12),
       child: Padding(
@@ -140,29 +194,47 @@ class _PlayerInfoDialog extends StatelessWidget {
                 Text('Dano de comandante recebido', style: theme.titleSmall),
                 for (var i = 0; i < store.players.length; i++)
                   if (i != index)
-                    row(
-                      CircleAvatar(radius: 9, backgroundColor: playerColors[i % playerColors.length]),
-                      store.players[i].name,
-                      store.players[i].name,
-                      p.commanderDamage[i],
-                      (d) => store.commanderDamage(p, i, d),
-                    ),
+                    for (final second in [false, if (store.players[i].partners) true])
+                      row(
+                        CircleAvatar(radius: 9, backgroundColor: playerColors[i % playerColors.length]),
+                        commanderLabel(i, second),
+                        commanderLabel(i, second),
+                        (second ? p.partnerDamage : p.commanderDamage)[i],
+                        (d) => store.commanderDamage(p, i, d, second: second),
+                      ),
                 Text('Também reduz a vida.', style: theme.bodySmall),
               ],
             );
             final counters = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                toggle(
+                  const Key('monarca'),
+                  const CrownIcon(),
+                  'Monarca',
+                  store.monarch == index,
+                  (on) => store.update(() => store.monarch = on ? index : null),
+                ),
+                toggle(
+                  const Key('parceiros'),
+                  const Icon(Icons.group, size: 18),
+                  store.canChangePartners(index) ? 'Dois comandantes' : 'Dois comandantes (já causou dano)',
+                  p.partners,
+                  store.canChangePartners(index) ? (on) => store.setPartners(index, on) : null,
+                ),
                 Text('Marcadores', style: theme.titleSmall),
                 for (final (key, name, icon) in _counters)
-                  row(
-                    Icon(icon, size: 18),
-                    // Cada conjuração anterior encarece o comandante em 2.
-                    key == 'casts' ? '$name (taxa +${2 * p.counter(key)})' : name,
-                    name,
-                    p.counter(key),
-                    (d) => store.update(() => p.changeCounter(key, d)),
-                  ),
+                  if (key != secondCastsCounter || p.partners)
+                    row(
+                      Icon(icon, size: 18),
+                      // Cada conjuração anterior encarece o comandante em 2.
+                      key == castsCounter || key == secondCastsCounter
+                          ? '$name (taxa +${2 * p.counter(key)})'
+                          : name,
+                      name,
+                      p.counter(key),
+                      (d) => store.update(() => p.changeCounter(key, d)),
+                    ),
               ],
             );
             return Column(

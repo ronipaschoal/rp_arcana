@@ -13,6 +13,9 @@ class Store extends ChangeNotifier {
   static const _defaultLife = 60;
   int startingLife = _defaultLife;
   List<Player> players = _newPlayers(4, _defaultLife);
+
+  /// Índice do monarca; por ser um campo só, nunca há dois.
+  int? monarch;
   List<TokenStack> board = [];
   List<CardEntry> collection = [];
   List<Deck> decks = [];
@@ -36,6 +39,7 @@ class Store extends ChangeNotifier {
       // O padrão já foi 40: quem ainda estava nele passa ao novo, a partir da próxima partida.
       if (j['v'] == null && startingLife == 40) startingLife = _defaultLife;
       players = savedPlayers;
+      monarch = j['monarch'] as int?;
       board = savedBoard;
       collection = savedCollection;
       decks = savedDecks;
@@ -55,6 +59,7 @@ class Store extends ChangeNotifier {
         jsonEncode({
           'v': 2,
           'life': startingLife,
+          'monarch': monarch,
           'players': [for (final p in players) p.toJson()],
           'board': [for (final t in board) t.toJson()],
           'collection': [for (final e in collection) e.toJson()],
@@ -64,10 +69,12 @@ class Store extends ChangeNotifier {
 
   void newGame({int? count, int? life}) => update(() {
         startingLife = life ?? startingLife;
-        final names = [for (final p in players) p.name];
+        monarch = null;
+        final old = players;
         players = _newPlayers(count ?? players.length, startingLife);
-        for (var i = 0; i < players.length && i < names.length; i++) {
-          players[i].name = names[i];
+        for (var i = 0; i < players.length && i < old.length; i++) {
+          players[i].name = old[i].name;
+          players[i].partners = old[i].partners;
         }
       });
 
@@ -89,11 +96,23 @@ class Store extends ChangeNotifier {
       });
 
   /// Dano de comandante também reduz a vida.
-  void commanderDamage(Player target, int from, int delta) {
-    if (target.commanderDamage[from] + delta < 0) return;
+  void commanderDamage(Player target, int from, int delta, {bool second = false}) {
+    final damage = second ? target.partnerDamage : target.commanderDamage;
+    if (damage[from] + delta < 0) return;
     update(() {
-      target.commanderDamage[from] += delta;
+      damage[from] += delta;
       target.life -= delta;
+    });
+  }
+
+  /// Só dá para desligar sem dano do segundo comandante, que ficaria escondido.
+  bool canChangePartners(int index) => players.every((p) => p.partnerDamage[index] == 0);
+
+  void setPartners(int index, bool on) {
+    if (!canChangePartners(index)) return;
+    update(() {
+      players[index].partners = on;
+      if (!on) players[index].counters.remove(secondCastsCounter);
     });
   }
 }
